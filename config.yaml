@@ -1,0 +1,142 @@
+# Configuration file for PTU Forecasting Analysis
+# All pricing in USD, tokens per 1,000
+
+# === Plan A: GPT-4o Pricing ===
+gpt4o:
+  price_per_1k_input_tokens: 2.50    # Azure OpenAI GPT-4o input pricing
+  price_per_1k_output_tokens: 10.00  # Azure OpenAI GPT-4o output pricing
+  
+# === Plan B: Agentic Architecture Pricing ===
+reasoning_model:
+  name: "o1-reasoning"
+  price_per_1k_input_tokens: 15.00   # Reasoning models typically more expensive
+  price_per_1k_output_tokens: 60.00
+  
+completion_model:
+  name: "gpt-4o-mini"
+  price_per_1k_input_tokens: 0.15    # Cheaper completion model
+  price_per_1k_output_tokens: 0.60
+
+# === RAG and Tool Costs ===
+rag:
+  vector_search_cost_per_query: 0.001   # Cost per vector search query
+  semantic_rerank_cost_per_query: 0.002 # Cost per semantic re-ranking
+  embedding_update_cost_per_doc: 0.0001 # Cost per document embedding update
+  total_cost_per_request: 0.003         # Combined RAG cost per request
+
+# === Prompt Caching Parameters ===
+caching:
+  gpt4o:
+    cache_hit_rate: 0.30              # 30% of prompts hit cache
+    cached_prefix_tokens: 2000        # Average cached tokens on hit
+  reasoning:
+    cache_hit_rate: 0.20              # Lower hit rate for reasoning
+    cached_prefix_tokens: 1500
+  completion:
+    cache_hit_rate: 0.40              # Higher hit rate for completion
+    cached_prefix_tokens: 1000
+
+# === Heavy-Tailed User Behavior (3-Cohort Mixture) ===
+cohorts:
+  casual:
+    share: 0.70                       # 70% of users are casual
+    mean_requests_per_active_user: 2.0
+    dispersion: 1.5                   # Negative binomial dispersion parameter
+    mean_input_tokens: 150
+    std_input_tokens: 50
+    mean_output_tokens: 300
+    std_output_tokens: 100
+  
+  regular:
+    share: 0.25                       # 25% of users are regular
+    mean_requests_per_active_user: 8.0
+    dispersion: 2.0
+    mean_input_tokens: 400
+    std_input_tokens: 150
+    mean_output_tokens: 800
+    std_output_tokens: 300
+  
+  power:
+    share: 0.05                       # 5% of users are power users
+    mean_requests_per_active_user: 30.0
+    dispersion: 3.0
+    mean_input_tokens: 800
+    std_input_tokens: 400
+    mean_output_tokens: 1500
+    std_output_tokens: 600
+
+# === MAU to DAU Conversion ===
+engagement:
+  stickiness: 0.35                    # DAU = 35% of MAU (typical for B2B tools)
+  casual_participation_rate: 0.15     # Casual users active 15% of days
+  regular_participation_rate: 0.50    # Regular users active 50% of days
+  power_participation_rate: 0.90      # Power users active 90% of days
+
+# === Agentic Architecture Parameters ===
+agentic:
+  # Probabilities for different call types
+  probabilities:
+    p_reasoning: 0.30                 # 30% of requests invoke reasoning
+    p_completion: 0.85                # 85% invoke completion after reasoning
+    p_tool_use: 0.40                  # 40% make RAG/tool calls between steps
+    p_escalate: 0.10                  # 10% escalate to more powerful model
+  
+  # Step counts (Poisson distribution parameters - mean/lambda)
+  step_counts:
+    reasoning_steps_lambda: 1.5       # Average 1.5 reasoning calls when invoked
+    completion_steps_lambda: 2.0      # Average 2.0 completion calls when invoked
+  
+  # Token distributions for agentic steps
+  reasoning_tokens:
+    mean_input: 2000
+    std_input: 800
+    mean_output: 1000
+    std_output: 400
+  
+  completion_tokens:
+    mean_input: 500
+    std_input: 200
+    mean_output: 800
+    std_output: 300
+  
+  # Routing scenarios for Plan B analysis
+  scenarios:
+    cost_saver:
+      p_reasoning: 0.15
+      p_completion: 0.70
+      p_tool_use: 0.20
+      reasoning_steps_lambda: 1.0
+      completion_steps_lambda: 1.0
+    
+    quality_max:
+      p_reasoning: 0.50
+      p_completion: 0.95
+      p_tool_use: 0.60
+      reasoning_steps_lambda: 2.5
+      completion_steps_lambda: 3.0
+    
+    adaptive:
+      # Varies by cohort - implemented in code
+      casual_p_reasoning: 0.10
+      regular_p_reasoning: 0.30
+      power_p_reasoning: 0.50
+
+# === Monte Carlo Simulation Parameters ===
+simulation:
+  n_trials: 2000                      # Number of Monte Carlo trials
+  random_seed: 42                     # For reproducibility
+  forecast_horizon_days: 30           # Forecast for next 30 days
+  
+  # Confidence intervals to report
+  percentiles: [50, 90, 95, 99]
+
+# === Growth Scenarios ===
+growth:
+  baseline_mau: 10000                 # Starting MAU
+  scenarios:
+    flat:
+      growth_rate: 0.0                # No growth
+    linear:
+      growth_rate: 0.05               # 5% growth per month
+    exponential:
+      growth_rate: 0.15               # 15% growth per month
